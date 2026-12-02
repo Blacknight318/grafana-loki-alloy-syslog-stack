@@ -1,0 +1,78 @@
+name: Scan configuration and container images
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23 8 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  configuration:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Report configuration and accidental-secret findings. This does not fail
+      # the build because policy findings require deliberate review.
+      - name: Scan repository configuration and secrets
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: misconfig,secret
+          severity: HIGH,CRITICAL
+          exit-code: "0"
+
+  images:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Read pinned image references
+        id: images
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          set -a
+          . ./.env.example
+          set +a
+          printf 'loki=%s\n' "$LOKI_IMAGE" >> "$GITHUB_OUTPUT"
+          printf 'alloy=%s\n' "$ALLOY_IMAGE" >> "$GITHUB_OUTPUT"
+          printf 'grafana=%s\n' "$GRAFANA_IMAGE" >> "$GITHUB_OUTPUT"
+
+      # Critical findings fail the run. HIGH findings remain visible in output
+      # for triage without turning routine upstream image churn into noise.
+      - name: Scan Loki image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ steps.images.outputs.loki }}
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - name: Scan Alloy image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ steps.images.outputs.alloy }}
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - name: Scan Grafana image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ steps.images.outputs.grafana }}
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"

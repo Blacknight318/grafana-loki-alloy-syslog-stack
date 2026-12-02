@@ -1,0 +1,21 @@
+version: 2
+updates:
+  # Keeps GitHub Actions used by repository workflows current.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+
+  # Retain this for future Compose files with literal image references.
+  # Current image tags are intentionally maintained in .env.example, so the
+  # security workflow scans those resolved images directly.
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
