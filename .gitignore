@@ -1,0 +1,7 @@
+# Local deployment settings and secrets
+.env
+
+# Editor / OS files
+.DS_Store
+.vscode/
+.idea/

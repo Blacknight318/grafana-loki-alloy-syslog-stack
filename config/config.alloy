@@ -1,0 +1,35 @@
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}
+
+// UniFi SIEM CEF output is raw-framed. It is deliberately separate from Cisco
+// so queries can use {job="syslog", source="unifi"}.
+loki.source.syslog "unifi_udp" {
+  listener {
+    address       = "0.0.0.0:1514"
+    protocol      = "udp"
+    syslog_format = "raw"
+    labels = {
+      job    = "syslog",
+      source = "unifi",
+    }
+  }
+  forward_to = [loki.write.local.receiver]
+}
+
+// Cisco is intentionally on TCP, which protects against silent message loss.
+// Raw framing preserves Cisco IOS-style records and nonstandard variants.
+loki.source.syslog "cisco_tcp" {
+  listener {
+    address       = "0.0.0.0:1514"
+    protocol      = "tcp"
+    syslog_format = "raw"
+    labels = {
+      job    = "syslog",
+      source = "cisco",
+    }
+  }
+  forward_to = [loki.write.local.receiver]
+}

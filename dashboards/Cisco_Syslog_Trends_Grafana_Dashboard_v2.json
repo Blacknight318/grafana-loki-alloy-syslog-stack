@@ -1,0 +1,178 @@
+{
+  "__inputs": [
+    {
+      "name": "DS_LOKI",
+      "label": "Loki",
+      "description": "Loki datasource containing Cisco IOS/IOS-XE syslog",
+      "type": "datasource",
+      "pluginId": "loki",
+      "pluginName": "Loki"
+    }
+  ],
+  "__requires": [
+    {"type": "grafana", "id": "grafana", "name": "Grafana", "version": "10.0.0"},
+    {"type": "datasource", "id": "loki", "name": "Loki", "version": "2.8.0"},
+    {"type": "panel", "id": "timeseries", "name": "Time series", "version": ""},
+    {"type": "panel", "id": "stat", "name": "Stat", "version": ""},
+    {"type": "panel", "id": "table", "name": "Table", "version": ""},
+    {"type": "panel", "id": "logs", "name": "Logs", "version": ""}
+  ],
+  "annotations": {"list": [{"builtIn": 1, "datasource": {"type": "grafana", "uid": "-- Grafana --"}, "enable": true, "hide": true, "iconColor": "rgba(0, 211, 255, 1)", "name": "Annotations & Alerts", "type": "dashboard"}]},
+  "editable": true,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "datasource": {"type": "loki", "uid": "${DS_LOKI}"},
+      "description": "All Cisco messages matching the parsed device, mnemonic, and severity filters.",
+      "fieldConfig": {"defaults": {"color": {"mode": "palette-classic"}, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]}, "unit": "short"}, "overrides": []},
+      "gridPos": {"h": 4, "w": 5, "x": 0, "y": 0},
+      "id": 1,
+      "options": {"colorMode": "background", "graphMode": "area", "justifyMode": "center", "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto"},
+      "targets": [{"expr": "sum(count_over_time({job=~\"$job\"} | regexp \"(?P<sequence>[0-9]+):\\\\s+(?P<host>[^:]+):\\\\s+(?P<device_time>[A-Z][a-z]{2}\\\\s+[0-9]{1,2}\\\\s+[0-9]{2}:[0-9]{2}:[0-9]{2}):\\\\s+%(?P<mnemonic>[A-Z0-9_]+)-(?P<cisco_severity>[0-7])-(?P<message>.*)$\" | host=~\"$device\" | mnemonic=~\"$mnemonic\" | cisco_severity=~\"$severity\" [$__range]))", "legendFormat": "Events", "queryType": "range", "refId": "A"}],
+      "title": "Cisco Events in Selected Range",
+      "type": "stat"
+    },
+    {
+      "datasource": {"type": "loki", "uid": "${DS_LOKI}"},
+      "description": "Cisco severity 0 through 4: emergency, alert, critical, error, and warning.",
+      "fieldConfig": {"defaults": {"color": {"mode": "thresholds"}, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "orange", "value": 1}, {"color": "red", "value": 10}]}, "unit": "short"}, "overrides": []},
+      "gridPos": {"h": 4, "w": 5, "x": 5, "y": 0},
+      "id": 2,
+      "options": {"colorMode": "background", "graphMode": "area", "justifyMode": "center", "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto"},
+      "targets": [{"expr": "sum(count_over_time({job=~\"$job\"} | regexp \"(?P<sequence>[0-9]+):\\\\s+(?P<host>[^:]+):\\\\s+(?P<device_time>[A-Z][a-z]{2}\\\\s+[0-9]{1,2}\\\\s+[0-9]{2}:[0-9]{2}:[0-9]{2}):\\\\s+%(?P<mnemonic>[A-Z0-9_]+)-(?P<cisco_severity>[0-7])-(?P<message>.*)$\" | host=~\"$device\" | cisco_severity=~\"$severity\" [$__range]))", "legendFormat": "Severity 0-4", "queryType": "range", "refId": "A"}],
+      "title": "Selected Severity Events",
+      "type": "stat"
+    },
+    {
+      "datasource": {"type": "loki", "uid": "${DS_LOKI}"},
+      "description": "Interface link and line-protocol state changes to down.",
+      "fieldConfig": {"defaults": {"color": {"mode": "thresholds"}, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 1}]}, "unit": "short"}, "overrides": []},
+      "gridPos": {"h": 4, "w": 5, "x": 10, "y": 0},
+      "id": 3,
+      "options": {"colorMode": "background", "graphMode": "area", "justifyMode": "center", "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto"},
+      "targets": [{"expr": "sum(count_over_time({job=~\"$job\"} | regexp \"(?P<sequence>[0-9]+):\\\\s+(?P<host>[^:]+):\\\\s+(?P<device_time>[A-Z][a-z]{2}\\\\s+[0-9]{1,2}\\\\s+[0-9]{2}:[0-9]{2}:[0-9]{2}):\\\\s+%(?P<mnemonic>[A-Z0-9_]+)-(?P<cisco_severity>[0-7])-(?P<message>.*)$\" | host=~\"$device\" | cisco_severity=~\"$severity\" | mnemonic=~\"LINEPROTO|LINK\" |~ \"[Cc]hanged state to down\" [$__range]))", "legendFormat": "Link down", "queryType": "range", "refId": "A"}],
+      "title": "Link-Down Events",
+      "type": "stat"
+    },
+    {
+      "datasource": {"type": "loki", "uid": "${DS_LOKI}"},
+      "description": "CDP native-VLAN mismatch messages. These should be reviewed per trunk, not suppressed globally.",
+      "fieldConfig": {"defaults": {"color": {"mode": "thresholds"}, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "orange", "value": 1}, {"color": "red", "value": 10}]}, "unit": "short"}, "overrides": []},
+      "gridPos": {"h": 4, "w": 5, "x": 15, "y": 0},
+      "id": 4,
+      "options": {"colorMode": "background", "graphMode": "area", "justifyMode": "center", "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto"},
+      "targets": [{"expr": "sum(count_over_time({job=~\"$job\"} | regexp \"(?P<sequence>[0-9]+):\\\\s+(?P<host>[^:]+):\\\\s+(?P<device_time>[A-Z][a-z]{2}\\\\s+[0-9]{1,2}\\\\s+[0-9]{2}:[0-9]{2}:[0-9]{2}):\\\\s+%(?P<mnemonic>[A-Z0-9_]+)-(?P<cisco_severity>[0-7])-(?P<message>.*)$\" | host=~\"$device\" | cisco_severity=~\"$severity\" | mnemonic=\"CDP\" | message=~\".*NATIVE_VLAN_MISMATCH.*\" [$__range]))", "legendFormat": "Native VLAN mismatch", "queryType": "range", "refId": "A"}],
+      "title": "CDP Native-VLAN Mismatches",
+      "type": "stat"
+    },
+    {
+      "datasource": {"type": "loki", "uid": "${DS_LOKI}"},
+      "description": "CDP duplex-mismatch messages. Verify negotiated speed and duplex at both ends.",
+      "fieldConfig": {"defaults": {"color": {"mode": "thresholds"}, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "orange", "value": 1}, {"color": "red", "value": 5}]}, "unit": "short"}, "overrides": []},
+      "gridPos": {"h": 4, "w": 4, "x": 20, "y": 0},
+      "id": 5,
+      "options": {"colorMode": "background", "graphMode": "area", "justifyMode": "center", "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto"},
+      "targets": [{"expr": "sum(count_over_time({job=~\"$job\"} | regexp \"(?P<sequence>[0-9]+):\\\\s+(?P<host>[^:]+):\\\\s+(?P<device_time>[A-Z][a-z]{2}\\\\s+[0-9]{1,2}\\\\s+[0-9]{2}:[0-9]{2}:[0-9]{2}):\\\\s+%(?P<mnemonic>[A-Z0-9_]+)-(?P<cisco_severity>[0-7])-(?P<message>.*)$\" | host=~\"$device\" | cisco_severity=~\"$severity\" | mnemonic=\"CDP\" | message=~\".*DUPLEX_MISMATCH.*\" [$__range]))", "legendFormat": "Duplex mismatch", "queryType": "range", "refId": "A"}],
+      "title": "CDP Duplex Mismatches",
+      "type": "stat"
+    },
+    {
+      "datasource": {"type": "loki", "uid": "${DS_LOKI}"},
+      "fieldConfig": {"defaults": {"color": {"mode": "palette-classic"}, "custom": {"drawStyle": "bars", "fillOpacity": 60, "lineWidth": 1, "showPoints": "never", "stacking": {"group": "A", "mode": "normal"}}, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]}, "unit": "short"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 4},
+      "id": 6,
+      "options": {"legend": {"calcs": ["sum"], "displayMode": "table", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}},
+      "targets": [{"expr": "sum by (cisco_severity) (count_over_time({job=~\"$job\"} | regexp \"(?P<sequence>[0-9]+):\\\\s+(?P<host>[^:]+):\\\\s+(?P<device_time>[A-Z][a-z]{2}\\\\s+[0-9]{1,2}\\\\s+[0-9]{2}:[0-9]{2}:[0-9]{2}):\\\\s+%(?P<mnemonic>[A-Z0-9_]+)-(?P<cisco_severity>[0-7])-(?P<message>.*)$\" | host=~\"$device\" | mnemonic=~\"$mnemonic\" | cisco_severity=~\"$severity\" [$__interval]))", "legendFormat": "Severity {{cisco_severity}}", "queryType": "range", "refId": "A"}],
+      "title": "Cisco Syslog Volume by Severity",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "loki", "uid": "${DS_LOKI}"},
+      "fieldConfig": {"defaults": {"color": {"mode": "palette-classic"}, "custom": {"drawStyle": "bars", "fillOpacity": 60, "lineWidth": 1, "showPoints": "never", "stacking": {"group": "A", "mode": "normal"}}, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]}, "unit": "short"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 4},
+      "id": 7,
+      "options": {"legend": {"calcs": ["sum"], "displayMode": "table", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}},
+      "targets": [
+        {"expr": "sum(count_over_time({job=~\"$job\"} | regexp \"(?P<sequence>[0-9]+):\\\\s+(?P<host>[^:]+):\\\\s+(?P<device_time>[A-Z][a-z]{2}\\\\s+[0-9]{1,2}\\\\s+[0-9]{2}:[0-9]{2}:[0-9]{2}):\\\\s+%(?P<mnemonic>[A-Z0-9_]+)-(?P<cisco_severity>[0-7])-(?P<message>.*)$\" | host=~\"$device\" | cisco_severity=~\"$severity\" | mnemonic=~\"LINEPROTO|LINK\" |~ \"[Cc]hanged state to down\" [$__interval]))", "legendFormat": "Link down", "queryType": "range", "refId": "A"},
+        {"expr": "sum(count_over_time({job=~\"$job\"} | regexp \"(?P<sequence>[0-9]+):\\\\s+(?P<host>[^:]+):\\\\s+(?P<device_time>[A-Z][a-z]{2}\\\\s+[0-9]{1,2}\\\\s+[0-9]{2}:[0-9]{2}:[0-9]{2}):\\\\s+%(?P<mnemonic>[A-Z0-9_]+)-(?P<cisco_severity>[0-7])-(?P<message>.*)$\" | host=~\"$device\" | cisco_severity=~\"$severity\" | mnemonic=\"CDP\" | message=~\".*NATIVE_VLAN_MISMATCH.*\" [$__interval]))", "legendFormat": "Native VLAN mismatch", "queryType": "range", "refId": "B"},
+        {"expr": "sum(count_over_time({job=~\"$job\"} | regexp \"(?P<sequence>[0-9]+):\\\\s+(?P<host>[^:]+):\\\\s+(?P<device_time>[A-Z][a-z]{2}\\\\s+[0-9]{1,2}\\\\s+[0-9]{2}:[0-9]{2}:[0-9]{2}):\\\\s+%(?P<mnemonic>[A-Z0-9_]+)-(?P<cisco_severity>[0-7])-(?P<message>.*)$\" | host=~\"$device\" | cisco_severity=~\"$severity\" | mnemonic=\"CDP\" | message=~\".*DUPLEX_MISMATCH.*\" [$__interval]))", "legendFormat": "Duplex mismatch", "queryType": "range", "refId": "C"}
+      ],
+      "title": "Operational Event Trends",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "loki", "uid": "${DS_LOKI}"},
+      "fieldConfig": {"defaults": {"custom": {"align": "auto", "cellOptions": {"type": "auto"}}, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]}}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 12},
+      "id": 8,
+      "options": {"cellHeight": "sm", "showHeader": true, "sortBy": [{"desc": true, "displayName": "Value"}]},
+      "targets": [{"expr": "topk(15, sum by (host) (count_over_time({job=~\"$job\"} | regexp \"(?P<sequence>[0-9]+):\\\\s+(?P<host>[^:]+):\\\\s+(?P<device_time>[A-Z][a-z]{2}\\\\s+[0-9]{1,2}\\\\s+[0-9]{2}:[0-9]{2}:[0-9]{2}):\\\\s+%(?P<mnemonic>[A-Z0-9_]+)-(?P<cisco_severity>[0-7])-(?P<message>.*)$\" | host=~\"$device\" | cisco_severity=~\"$severity\" [$__range])))", "instant": true, "legendFormat": "{{host}}", "refId": "A"}],
+      "title": "Top Devices by Cisco Event Volume",
+      "transformations": [{"id": "labelsToFields", "options": {"valueLabel": "Events"}}],
+      "type": "table"
+    },
+    {
+      "datasource": {"type": "loki", "uid": "${DS_LOKI}"},
+      "fieldConfig": {"defaults": {"custom": {"align": "auto", "cellOptions": {"type": "auto"}}, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]}}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 12},
+      "id": 9,
+      "options": {"cellHeight": "sm", "showHeader": true, "sortBy": [{"desc": true, "displayName": "Value"}]},
+      "targets": [{"expr": "topk(15, sum by (mnemonic) (count_over_time({job=~\"$job\"} | regexp \"(?P<sequence>[0-9]+):\\\\s+(?P<host>[^:]+):\\\\s+(?P<device_time>[A-Z][a-z]{2}\\\\s+[0-9]{1,2}\\\\s+[0-9]{2}:[0-9]{2}:[0-9]{2}):\\\\s+%(?P<mnemonic>[A-Z0-9_]+)-(?P<cisco_severity>[0-7])-(?P<message>.*)$\" | host=~\"$device\" | mnemonic=~\"$mnemonic\" | cisco_severity=~\"$severity\" [$__range])))", "instant": true, "legendFormat": "{{mnemonic}}", "refId": "A"}],
+      "title": "Top Cisco Message Mnemonics",
+      "transformations": [{"id": "labelsToFields", "options": {"valueLabel": "Events"}}],
+      "type": "table"
+    },
+    {
+      "datasource": {"type": "loki", "uid": "${DS_LOKI}"},
+      "dedupStrategy": "none",
+      "enableLogDetails": true,
+      "gridPos": {"h": 10, "w": 12, "x": 0, "y": 20},
+      "id": 10,
+      "options": {"dedupStrategy": "none", "enableLogDetails": true, "prettifyJSON": false, "showCommonLabels": false, "showLabels": true, "showTime": true, "sortOrder": "Descending", "wrapLogMessage": true},
+      "targets": [{"expr": "{job=~\"$job\"} | regexp \"(?P<sequence>[0-9]+):\\\\s+(?P<host>[^:]+):\\\\s+(?P<device_time>[A-Z][a-z]{2}\\\\s+[0-9]{1,2}\\\\s+[0-9]{2}:[0-9]{2}:[0-9]{2}):\\\\s+%(?P<mnemonic>[A-Z0-9_]+)-(?P<cisco_severity>[0-7])-(?P<message>.*)$\" | host=~\"$device\" | cisco_severity=~\"$severity\" | mnemonic=~\"LINEPROTO|LINK\"", "refId": "A"}],
+      "title": "Link-State Events",
+      "type": "logs"
+    },
+    {
+      "datasource": {"type": "loki", "uid": "${DS_LOKI}"},
+      "dedupStrategy": "none",
+      "enableLogDetails": true,
+      "gridPos": {"h": 10, "w": 12, "x": 12, "y": 20},
+      "id": 11,
+      "options": {"dedupStrategy": "none", "enableLogDetails": true, "prettifyJSON": false, "showCommonLabels": false, "showLabels": true, "showTime": true, "sortOrder": "Descending", "wrapLogMessage": true},
+      "targets": [{"expr": "{job=~\"$job\"} | regexp \"(?P<sequence>[0-9]+):\\\\s+(?P<host>[^:]+):\\\\s+(?P<device_time>[A-Z][a-z]{2}\\\\s+[0-9]{1,2}\\\\s+[0-9]{2}:[0-9]{2}:[0-9]{2}):\\\\s+%(?P<mnemonic>[A-Z0-9_]+)-(?P<cisco_severity>[0-7])-(?P<message>.*)$\" | host=~\"$device\" | cisco_severity=~\"$severity\" | mnemonic=\"CDP\" | message=~\".*(NATIVE_VLAN_MISMATCH|DUPLEX_MISMATCH).*\"", "refId": "A"}],
+      "title": "CDP Mismatch Events",
+      "type": "logs"
+    },
+    {
+      "datasource": {"type": "loki", "uid": "${DS_LOKI}"},
+      "dedupStrategy": "none",
+      "enableLogDetails": true,
+      "gridPos": {"h": 12, "w": 24, "x": 0, "y": 30},
+      "id": 12,
+      "options": {"dedupStrategy": "none", "enableLogDetails": true, "prettifyJSON": false, "showCommonLabels": false, "showLabels": true, "showTime": true, "sortOrder": "Descending", "wrapLogMessage": true},
+      "targets": [{"expr": "{job=~\"$job\"} | regexp \"(?P<sequence>[0-9]+):\\\\s+(?P<host>[^:]+):\\\\s+(?P<device_time>[A-Z][a-z]{2}\\\\s+[0-9]{1,2}\\\\s+[0-9]{2}:[0-9]{2}:[0-9]{2}):\\\\s+%(?P<mnemonic>[A-Z0-9_]+)-(?P<cisco_severity>[0-7])-(?P<message>.*)$\" | host=~\"$device\" | mnemonic=~\"$mnemonic\" | cisco_severity=~\"$severity\" | message=~\"$search\"", "refId": "A"}],
+      "title": "Cisco Syslog Explorer",
+      "type": "logs"
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "tags": ["cisco", "ios-xe", "syslog", "loki", "network"],
+  "templating": {
+    "list": [
+      {"allValue": ".+", "current": {"selected": true, "text": "All", "value": ".+"}, "datasource": {"type": "loki", "uid": "${DS_LOKI}"}, "definition": "label_values({job=~\".+\"}, job)", "includeAll": true, "label": "Syslog job", "multi": true, "name": "job", "options": [], "query": "label_values({job=~\".+\"}, job)", "refresh": 1, "regex": "", "type": "query"},
+      {"current": {"selected": true, "text": ".*", "value": ".*"}, "label": "Device regex", "name": "device", "options": [{"selected": true, "text": ".*", "value": ".*"}], "query": ".*", "type": "textbox"},
+      {"current": {"selected": true, "text": ".*", "value": ".*"}, "label": "Mnemonic regex", "name": "mnemonic", "options": [{"selected": true, "text": ".*", "value": ".*"}], "query": ".*", "type": "textbox"},
+      {"current": {"selected": true, "text": "[0-7]", "value": "[0-7]"}, "label": "Severity regex", "name": "severity", "options": [{"selected": true, "text": "[0-7]", "value": "[0-7]"}], "query": "[0-7]", "type": "textbox"},
+      {"current": {"selected": true, "text": ".*", "value": ".*"}, "label": "Message regex", "name": "search", "options": [{"selected": true, "text": ".*", "value": ".*"}], "query": ".*", "type": "textbox"}
+    ]
+  },
+  "time": {"from": "now-24h", "to": "now"},
+  "timezone": "browser",
+  "title": "Cisco Syslog Trends (Loki) v2",
+  "uid": null,
+  "version": 2
+}
